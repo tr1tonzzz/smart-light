@@ -6,8 +6,6 @@ export default function App() {
   const [systemState, setSystemState] = useState(null);
   const [chartData, setChartData] = useState([]);
   const [logs, setLogs] = useState([]);
-  const [simulatorActive, setSimulatorActive] = useState(isMock);
-  const [countdown, setCountdown] = useState(60);
 
   // Lưu trữ trạng thái trước đó để so sánh và tạo log hoạt động
   const prevStatesRef = useRef({
@@ -54,104 +52,7 @@ export default function App() {
     return () => unsubscribe();
   }, []);
 
-  // Simulator core logic for simulating ESP32 behavior
-  useEffect(() => {
-    if (!simulatorActive || !systemState) return;
 
-    const interval = setInterval(() => {
-      const systemNode = systemState.system || {};
-      const mode = (systemNode.mode || 'WORKING').toUpperCase();
-      const timeout = systemNode.workingModeTimeout !== undefined ? systemNode.workingModeTimeout : 60;
-
-      const sensors = systemState.sensors || {};
-      const lightSensor1 = sensors.lightSensor1 || { value: 3200 };
-      const ldrValue = lightSensor1.value !== undefined ? lightSensor1.value : 3200;
-
-      const motionSensor1 = sensors.motionSensor1 || { motionDetected: false };
-      const motionDetected = motionSensor1.motionDetected === true;
-
-      const lights = systemState.lights || {};
-      const currentLights = {
-        light1: lights.light1?.status === true,
-        light2: lights.light2?.status === true,
-        light3: lights.light3?.status === true,
-        light4: lights.light4?.status === true,
-      };
-
-      let nextLights = { ...currentLights };
-      let nextMode = mode;
-      let nextCountdown = countdown;
-
-      if (mode === 'PRESENCE') {
-        if (motionDetected) {
-          nextLights = { light1: true, light2: false, light3: false, light4: false };
-        } else {
-          nextLights = { light1: false, light2: false, light3: false, light4: false };
-        }
-        nextCountdown = timeout;
-      } else if (mode === 'WORKING') {
-        if (motionDetected) {
-          nextCountdown = timeout;
-        } else {
-          nextCountdown = Math.max(0, countdown - 1);
-        }
-
-        if (nextCountdown > 0 || motionDetected) {
-          if (ldrValue > 3200) {
-            nextLights = { light1: true, light2: true, light3: true, light4: true };
-          } else if (ldrValue > 2500) {
-            nextLights = { light1: true, light2: true, light3: true, light4: false };
-          } else if (ldrValue > 1800) {
-            nextLights = { light1: true, light2: true, light3: false, light4: false };
-          } else if (ldrValue > 1000) {
-            nextLights = { light1: true, light2: false, light3: false, light4: false };
-          } else {
-            nextLights = { light1: false, light2: false, light3: false, light4: false };
-          }
-        } else {
-          nextMode = 'PRESENCE';
-          nextLights = { light1: false, light2: false, light3: false, light4: false };
-        }
-      } else if (mode === 'MANUAL') {
-        nextCountdown = timeout;
-      }
-
-      setCountdown(nextCountdown);
-
-      const activeCount = Object.values(nextLights).filter(Boolean).length;
-      const totalPower = activeCount * 10;
-
-      const lightChanged = (
-        nextLights.light1 !== currentLights.light1 ||
-        nextLights.light2 !== currentLights.light2 ||
-        nextLights.light3 !== currentLights.light3 ||
-        nextLights.light4 !== currentLights.light4
-      );
-
-      const modeChanged = nextMode !== mode;
-      const statsChanged = (systemNode.activeLights !== activeCount || systemNode.totalPower !== totalPower);
-
-      if (lightChanged) {
-        updateData('SmartLighting/lights', {
-          light1: { status: nextLights.light1 },
-          light2: { status: nextLights.light2 },
-          light3: { status: nextLights.light3 },
-          light4: { status: nextLights.light4 }
-        });
-      }
-
-      if (modeChanged || statsChanged) {
-        updateData('SmartLighting/system', {
-          mode: nextMode,
-          activeLights: activeCount,
-          totalPower: totalPower,
-          workingModeTimeout: timeout
-        });
-      }
-    }, 1000);
-
-    return () => clearInterval(interval);
-  }, [simulatorActive, systemState, countdown]);
 
   // 2. Logic tạo log hệ thống và vẽ biểu đồ LDR
   useEffect(() => {
@@ -252,10 +153,6 @@ export default function App() {
   // Các handlers điều khiển từ Dashboard
   const handleToggleMode = (newMode) => {
     const formattedMode = newMode.toUpperCase(); // 'PRESENCE', 'WORKING', 'MANUAL'
-    const timeout = systemState?.system?.workingModeTimeout || 60;
-    if (formattedMode === 'WORKING') {
-      setCountdown(timeout);
-    }
     updateData('SmartLighting/system', { mode: formattedMode });
   };
 
@@ -268,27 +165,7 @@ export default function App() {
     setLogs([]);
   };
 
-  const handleSensorChange = (value) => {
-    updateData('SmartLighting/sensors/lightSensor1', {
-      value: value,
-      updatedAt: Math.floor(Date.now() / 1000)
-    });
-  };
 
-  const handleMotionChange = (motionDetected) => {
-    const timeout = systemState?.system?.workingModeTimeout || 60;
-    if (motionDetected && systemState?.system?.mode === 'WORKING') {
-      setCountdown(timeout);
-    }
-    updateData('SmartLighting/sensors/motionSensor1', {
-      motionDetected: motionDetected,
-      updatedAt: Math.floor(Date.now() / 1000)
-    });
-  };
-
-  const handleTimeoutChange = (newTimeout) => {
-    updateData('SmartLighting/system', { workingModeTimeout: newTimeout });
-  };
 
   // Thiết lập log chào mừng khi ứng dụng mount lần đầu
   useEffect(() => {
@@ -326,12 +203,6 @@ export default function App() {
       onToggleMode={handleToggleMode}
       onToggleLight={handleToggleLight}
       onClearLogs={handleClearLogs}
-      simulatorActive={simulatorActive}
-      onToggleSimulator={setSimulatorActive}
-      countdown={countdown}
-      onSensorChange={handleSensorChange}
-      onMotionChange={handleMotionChange}
-      onTimeoutChange={handleTimeoutChange}
     />
   );
 }

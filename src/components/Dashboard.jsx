@@ -5,8 +5,7 @@ import SensorCard from './SensorCard';
 import LightCard from './LightCard';
 import LightChart from './LightChart';
 import LogPanel from './LogPanel';
-import HardwareSimulator from './HardwareSimulator';
-import { Cpu } from 'lucide-react';
+import logo from '../assets/logo.png';
 
 export default function Dashboard({
   systemState,
@@ -14,13 +13,7 @@ export default function Dashboard({
   logs,
   onToggleMode,
   onToggleLight,
-  onClearLogs,
-  simulatorActive,
-  onToggleSimulator,
-  countdown,
-  onSensorChange,
-  onMotionChange,
-  onTimeoutChange
+  onClearLogs
 }) {
   const systemNode = systemState?.system || {};
   const rawMode = systemNode.mode || 'MANUAL';
@@ -39,7 +32,7 @@ export default function Dashboard({
         <header className="flex flex-col md:flex-row md:items-center justify-between border-b border-zinc-200 pb-6 gap-4">
           <div>
             <div className="flex items-center gap-2.5">
-              <Cpu size={20} className="text-zinc-700" />
+              <img src={logo} alt="Smart Light Logo" className="h-8 w-auto object-contain" />
               <h1 className="text-2xl font-extrabold tracking-wider text-zinc-955 uppercase font-sans">
                 IoT-SmartLight
               </h1>
@@ -50,12 +43,6 @@ export default function Dashboard({
           </div>
           
           <div className="flex flex-wrap items-center gap-3 text-[11px] font-mono-data">
-            {simulatorActive && (
-              <div className="flex items-center gap-1.5 bg-zinc-950 border border-zinc-950 px-3 py-1.5 rounded text-white shadow-sm">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                <span>ESP32 SIMULATOR: RUNNING</span>
-              </div>
-            )}
             <div className="flex items-center gap-1.5 bg-white border border-zinc-200 px-3 py-1.5 rounded text-zinc-600 shadow-sm">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
               <span>Web Client: Connected</span>
@@ -126,20 +113,6 @@ export default function Dashboard({
             <LogPanel 
               logs={logs} 
               onClearLogs={onClearLogs} 
-            />
-
-            {/* Hardware Simulator Panel */}
-            <HardwareSimulator
-              simEnabled={simulatorActive}
-              onToggleSim={onToggleSimulator}
-              sensorValue={sensors.lightSensor1?.value !== undefined ? sensors.lightSensor1.value : 3200}
-              onSensorChange={onSensorChange}
-              motionDetected={sensors.motionSensor1?.motionDetected === true}
-              onMotionChange={onMotionChange}
-              timeout={systemNode.workingModeTimeout !== undefined ? systemNode.workingModeTimeout : 60}
-              onTimeoutChange={onTimeoutChange}
-              countdown={countdown}
-              currentMode={rawMode}
             />
 
           </div>

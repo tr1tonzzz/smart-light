@@ -4,14 +4,15 @@ import { Lightbulb, Lock } from 'lucide-react';
 export default function LightCard({ 
   id, 
   name, 
+  gpio,
   status, 
   isAuto, 
   onToggle 
 }) {
   const isOn = status === 'ON' || status === true;
   
-  // Công suất tiêu thụ cố định 15W khi bật
-  const currentPower = isOn ? 15 : 0;
+  // Power consumption is 10W per active lamp to match the system configuration (e.g., 2 active lights = 20W)
+  const currentPower = isOn ? 10 : 0;
   
   return (
     <div className={`rounded-lg p-5 flex flex-col justify-between transition-all duration-300 border ${
@@ -24,18 +25,16 @@ export default function LightCard({
       <div className="flex items-start justify-between">
         <div className="flex items-center gap-3">
           <div className={`p-2 rounded-full ${
-            isOn ? 'bg-zinc-900 text-white' : 'bg-zinc-100 text-zinc-400'
+            isOn ? 'bg-zinc-900 text-white animate-pulse' : 'bg-zinc-100 text-zinc-400'
           }`}>
-            <Lightbulb size={18} className={isOn ? 'fill-white' : ''} />
+            <Lightbulb size={18} className={isOn ? 'fill-yellow-350 text-yellow-350 fill-white' : ''} />
           </div>
           <div>
             <h3 className={`font-bold text-sm leading-tight ${isOn ? 'text-white' : 'text-zinc-800'}`}>
               {name}
             </h3>
-            <span className={`text-[9px] uppercase font-mono-data tracking-wider block mt-0.5 ${
-              isOn ? 'text-zinc-400' : 'text-zinc-400'
-            }`}>
-              {isOn ? 'Active' : 'Inactive'}
+            <span className="text-[9px] uppercase font-mono-data tracking-wider block mt-0.5 text-zinc-400">
+              {gpio || 'GPIO'} • {isOn ? 'Bật' : 'Tắt'}
             </span>
           </div>
         </div>
@@ -46,7 +45,7 @@ export default function LightCard({
             <Lock 
               size={12} 
               className={isOn ? 'text-zinc-500' : 'text-zinc-300'} 
-              title="Khóa ở chế độ tự động" 
+              title="Chế độ Tự động: Đèn bị khóa" 
             />
           )}
           <label className="mono-switch">

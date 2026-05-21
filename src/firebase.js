@@ -43,19 +43,27 @@ if (isFirebaseConfigured) {
 const MOCK_STORAGE_KEY = "smart_light_mock_db";
 const getInitialMockData = () => ({
   SmartLighting: {
-    system: {
-      mode: "MANUAL"
+    sensors: {
+      lightSensor1: {
+        value: 3200,
+        updatedAt: Math.floor(Date.now() / 1000)
+      },
+      motionSensor1: {
+        motionDetected: true,
+        updatedAt: Math.floor(Date.now() / 1000)
+      }
     },
     lights: {
-      light1: { status: false },
-      light2: { status: false },
+      light1: { status: true },
+      light2: { status: true },
       light3: { status: false },
       light4: { status: false }
     },
-    sensors: {
-      lightSensor1: {
-        value: 1200
-      }
+    system: {
+      mode: "WORKING",
+      activeLights: 2,
+      totalPower: 20,
+      workingModeTimeout: 60
     }
   }
 });

@@ -4,13 +4,13 @@ import { getDatabase, ref, onValue, set, update, off } from "firebase/database";
 // Web app's Firebase configuration
 // TODO: Cập nhật thông số cấu hình Firebase của bạn tại đây để kết nối với ESP32 thật
 const firebaseConfig = {
-  apiKey: "AIzaSyDc-RJk_1q9RKVGFMf1tz4uWbwhEQkgTg4",
-  authDomain: "iot-smartlight-679d3.firebaseapp.com",
-  databaseURL: "https://iot-smartlight-679d3-default-rtdb.asia-southeast1.firebasedatabase.app",
-  projectId: "iot-smartlight-679d3",
-  storageBucket: "iot-smartlight-679d3.firebasestorage.app",
-  messagingSenderId: "970887591022",
-  appId: "1:970887591022:web:3273c1429cc90e94b0e27f"
+  apiKey: "",
+  authDomain: "",
+  databaseURL: "",
+  projectId: "",
+  storageBucket: "",
+  messagingSenderId: "",
+  appId: ""
 };
 
 let app;

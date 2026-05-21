@@ -1,0 +1,116 @@
+@import url('https://fonts.googleapis.com/css2?family=Geist+Mono:wght@100..900&family=Geist:wght@100..900&family=Roboto+Mono:ital,wght@0,100..700;1,100..700&display=swap');
+
+@import "tailwindcss";
+
+:root {
+  font-family: 'Geist', 'Inter', system-ui, -apple-system, sans-serif;
+  color-scheme: light;
+  background-color: #ffffff;
+  color: #09090b;
+}
+
+body {
+  margin: 0;
+  background-color: #fafafa;
+  color: #09090b;
+  overflow-x: hidden;
+}
+
+/* Custom scrollbars for light mode */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #f4f4f5;
+}
+::-webkit-scrollbar-thumb {
+  background: #d4d4d8;
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #a1a1aa;
+}
+
+/* Custom styles for monochrome cards in light mode */
+.mono-card {
+  background-color: #ffffff;
+  border: 1px solid #e4e4e7;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.mono-card:hover {
+  border-color: #a1a1aa;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.02);
+}
+
+/* Custom switch toggle styling for light mode */
+.mono-switch {
+  position: relative;
+  display: inline-block;
+  width: 44px;
+  height: 24px;
+}
+
+.mono-switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.mono-slider {
+  position: absolute;
+  cursor: pointer;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: #f4f4f5;
+  border: 1px solid #e4e4e7;
+  transition: .2s cubic-bezier(0.4, 0, 0.2, 1);
+  border-radius: 24px;
+}
+
+.mono-slider:before {
+  position: absolute;
+  content: "";
+  height: 16px;
+  width: 16px;
+  left: 3px;
+  bottom: 3px;
+  background-color: #a1a1aa;
+  transition: .2s cubic-bezier(0.4, 0, 0.2, 1);
+  border-radius: 50%;
+}
+
+input:checked + .mono-slider {
+  background-color: #09090b;
+  border-color: #09090b;
+}
+
+input:checked + .mono-slider:before {
+  transform: translateX(20px);
+  background-color: #ffffff;
+}
+
+/* Disabled custom switch styling */
+input:disabled + .mono-slider {
+  cursor: not-allowed;
+  opacity: 0.3;
+}
+
+/* Custom warning pattern (light mode black/white warning pattern) */
+.mono-warning-pattern {
+  background: repeating-linear-gradient(
+    45deg,
+    #ffffff,
+    #ffffff 10px,
+    #f4f4f5 10px,
+    #f4f4f5 20px
+  );
+  border: 1px dashed #d4d4d8;
+}
+
+.font-mono-data {
+  font-family: 'Geist Mono', 'Roboto Mono', monospace;
+}

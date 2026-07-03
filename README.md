@@ -58,22 +58,31 @@ Nếu chưa cấu hình Firebase trong `src/firebase.js`, web dashboard dùng d�
 ```json
 {
   "SmartLighting": {
-    "system": {
-      "mode": "WORKING",
-      "activeLights": 2,
-      "totalPower": 20,
-      "workingModeTimeout": 60
-    },
-    "lights": {
-      "light1": { "status": true },
-      "light2": { "status": true },
-      "light3": { "status": false },
-      "light4": { "status": false }
-    },
-    "sensors": {
-      "lightSensor1": { "value": 3200, "updatedAt": 0 },
-      "motionSensor1": { "motionDetected": true, "updatedAt": 0 }
+    "selectedRoomId": "room_1",
+    "rooms": {
+      "room_1": {
+        "name": "Phòng 1",
+        "deviceId": "esp32_001",
+        "system": {
+          "mode": "WORKING",
+          "activeLights": 2,
+          "totalPower": 20,
+          "workingModeTimeout": 60
+        },
+        "lights": {
+          "light1": { "status": true },
+          "light2": { "status": true },
+          "light3": { "status": false },
+          "light4": { "status": false }
+        },
+        "sensors": {
+          "lightSensor1": { "value": 3200, "updatedAt": 0 },
+          "motionSensor1": { "motionDetected": true, "updatedAt": 0 }
+        }
+      }
     }
   }
 }
 ```
+
+Dashboard hiện đọc và ghi dữ liệu tại `SmartLighting/rooms/room_1`. Khi mở rộng nhiều phòng, có thể thêm `room_2`, `room_3` và đổi phòng đang chọn trên giao diện mà vẫn giữ nguyên cấu trúc `system`, `lights`, `sensors` bên trong mỗi phòng.

@@ -1,11 +1,28 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import Dashboard from './components/Dashboard';
 import { subscribeToPath, updateData, isMock } from './firebase';
+
+const ROOM_ID = 'room_1';
+const ROOM_PATH = `SmartLighting/rooms/${ROOM_ID}`;
 
 export default function App() {
   const [systemState, setSystemState] = useState(null);
   const [chartData, setChartData] = useState([]);
-  const [logs, setLogs] = useState([]);
+  const [logs, setLogs] = useState(() => {
+    const initialTime = new Date().toLocaleTimeString('vi-VN', { hour12: false });
+    return [
+      {
+        id: 'init-1',
+        time: initialTime,
+        message: 'Khởi tạo hệ thống quản trị ánh sáng IoT-SmartLight...'
+      },
+      {
+        id: 'init-2',
+        time: initialTime,
+        message: `Đồng bộ cơ sở dữ liệu: ${isMock ? 'Đang chạy Local Giả lập' : 'Firebase Cloud Realtime'}`
+      }
+    ];
+  });
 
   // Lưu trữ trạng thái trước đó để so sánh và tạo log hoạt động
   const prevStatesRef = useRef({
@@ -17,12 +34,14 @@ export default function App() {
 
   // 1. Đăng ký nhận dữ liệu thời gian thực từ Firebase (hoặc Mock DB)
   useEffect(() => {
-    const unsubscribe = subscribeToPath('SmartLighting', (data) => {
+    const unsubscribe = subscribeToPath(ROOM_PATH, (data) => {
       if (data) {
         setSystemState(data);
       } else {
         // Tự động khởi tạo cấu trúc dữ liệu nếu Database trống rỗng
         const defaultData = {
+          name: "Phòng 1",
+          deviceId: "esp32_001",
           sensors: {
             lightSensor1: {
               value: 3200,
@@ -46,7 +65,7 @@ export default function App() {
             workingModeTimeout: 60
           }
         };
-        updateData('SmartLighting', defaultData);
+        updateData(ROOM_PATH, defaultData);
       }
     });
     return () => unsubscribe();
@@ -153,36 +172,17 @@ export default function App() {
   // Các handlers điều khiển từ Dashboard
   const handleToggleMode = (newMode) => {
     const formattedMode = newMode.toUpperCase(); // 'PRESENCE', 'WORKING', 'MANUAL'
-    updateData('SmartLighting/system', { mode: formattedMode });
+    updateData(`${ROOM_PATH}/system`, { mode: formattedMode });
   };
 
   const handleToggleLight = (id, newStatus) => {
     const isStatusTrue = newStatus === 'ON';
-    updateData(`SmartLighting/lights/${id}`, { status: isStatusTrue });
+    updateData(`${ROOM_PATH}/lights/${id}`, { status: isStatusTrue });
   };
 
   const handleClearLogs = () => {
     setLogs([]);
   };
-
-
-
-  // Thiết lập log chào mừng khi ứng dụng mount lần đầu
-  useEffect(() => {
-    const initialTime = new Date().toLocaleTimeString('vi-VN', { hour12: false });
-    setLogs([
-      {
-        id: 'init-1',
-        time: initialTime,
-        message: 'Khởi tạo hệ thống quản trị ánh sáng IoT-SmartLight...'
-      },
-      {
-        id: 'init-2',
-        time: initialTime,
-        message: `Đồng bộ cơ sở dữ liệu: ${isMock ? 'Đang chạy Local Giả lập' : 'Firebase Cloud Realtime'}`
-      }
-    ]);
-  }, []);
 
   if (!systemState) {
     return (

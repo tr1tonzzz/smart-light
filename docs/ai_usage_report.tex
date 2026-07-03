@@ -1,0 +1,442 @@
+\documentclass[12pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T5]{fontenc}
+\usepackage[vietnamese]{babel}
+\usepackage{mathptmx}
+\usepackage{geometry}
+\usepackage{setspace}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\usepackage{fvextra}
+
+\DefineVerbatimEnvironment{CodeBlock}{Verbatim}{
+  breaklines=true,
+  breakanywhere=true,
+  fontsize=\small
+}
+
+\geometry{
+  left=2.5cm,
+  right=2.5cm,
+  top=2.5cm,
+  bottom=2.5cm
+}
+
+\setstretch{1.25}
+\setlist[itemize]{leftmargin=1.2cm}
+\emergencystretch=2em
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=black,
+  urlcolor=blue
+}
+
+\newcommand{\prompttitle}[1]{\subsection*{#1}}
+\newcommand{\resulttitle}{\paragraph{Kết quả AI đã tạo ra}}
+\newcommand{\edittitle}{\paragraph{Sinh viên đã chỉnh sửa}}
+
+\begin{document}
+
+\begin{center}
+  {\Large \textbf{Báo cáo quá trình sử dụng AI để xây dựng firmware Smart Light IoT}}\\[0.3cm]
+  {\large \textbf{Dự án Smart Light IoT}}
+\end{center}
+
+\section*{Mục đích sử dụng AI}
+
+Trong dự án Smart Light IoT, sinh viên sử dụng AI chủ yếu để hỗ trợ tạo khung ban đầu và từng bước chỉnh sửa firmware ESP32 cho đến khi hình thành code hiện tại. AI được dùng để gợi ý cách chia chức năng, viết các hàm điều khiển, thiết kế cấu trúc Firebase và sửa logic sau quá trình thử nghiệm. Sinh viên không dùng nguyên văn toàn bộ kết quả AI, mà kiểm tra lại và chỉnh sửa theo đúng phần cứng, đường dẫn Firebase và yêu cầu của hệ thống.
+
+\section{Các prompt chính đã sử dụng}
+
+\prompttitle{Prompt 1: Xác định bài toán và chức năng cần có}
+
+\begin{quote}
+Tôi muốn xây dựng một hệ thống đèn IoT thông minh sử dụng ESP32. Hệ thống cần dùng cảm biến LDR để đo ánh sáng, cảm biến PIR để phát hiện chuyển động, điều khiển 4 LED và đồng bộ dữ liệu với Firebase Realtime Database. Hãy đề xuất các chức năng chính và hướng triển khai firmware cho hệ thống này.
+\end{quote}
+
+\resulttitle
+
+AI đề xuất hệ thống gồm ESP32, LDR, PIR, 4 LED và Firebase. Firmware cần có các chức năng chính:
+
+\begin{itemize}
+  \item Đọc giá trị ánh sáng từ cảm biến LDR.
+  \item Đọc trạng thái chuyển động từ cảm biến PIR.
+  \item Điều khiển 4 LED theo điều kiện cảm biến.
+  \item Gửi dữ liệu cảm biến và trạng thái đèn lên Firebase.
+  \item Cho phép đọc chế độ hoạt động từ Firebase.
+\end{itemize}
+
+\edittitle
+
+Sinh viên chỉnh lại phạm vi hệ thống theo đúng mô hình thực tế của dự án. Hệ thống chỉ dùng 4 LED để mô phỏng đèn, không dùng relay hoặc thiết bị công suất lớn. Sinh viên cũng thống nhất firmware sẽ có 3 chế độ hoạt động:
+
+\begin{itemize}
+  \item \texttt{PRESENCE}
+  \item \texttt{WORKING}
+  \item \texttt{MANUAL}
+\end{itemize}
+
+\prompttitle{Prompt 2: Thiết kế cấu trúc dữ liệu Firebase}
+
+\begin{quote}
+Hãy thiết kế cấu trúc Firebase Realtime Database cho hệ thống Smart Light IoT. Database cần lưu mode hiện tại, số đèn đang bật, tổng công suất, giá trị LDR, trạng thái PIR và trạng thái bật/tắt của 4 LED.
+\end{quote}
+
+\resulttitle
+
+AI đề xuất chia dữ liệu Firebase thành các nhóm:
+
+\begin{itemize}
+  \item \texttt{system}: lưu mode, số đèn đang bật và công suất.
+  \item \texttt{sensors}: lưu dữ liệu cảm biến.
+  \item \texttt{lights}: lưu trạng thái từng đèn.
+\end{itemize}
+
+\edittitle
+
+Sinh viên chỉnh lại cấu trúc để toàn bộ dữ liệu nằm trong node chính \texttt{SmartLighting}, đúng với code firmware và Dashboard hiện tại:
+
+\begin{CodeBlock}
+{
+  "SmartLighting": {
+    "system": {
+      "mode": "WORKING",
+      "activeLights": 2,
+      "totalPower": 20,
+      "workingModeTimeout": 60
+    },
+    "lights": {
+      "light1": { "status": true },
+      "light2": { "status": true },
+      "light3": { "status": false },
+      "light4": { "status": false }
+    },
+    "sensors": {
+      "lightSensor1": { "value": 3200, "updatedAt": 0 },
+      "motionSensor1": { "motionDetected": true, "updatedAt": 0 }
+    }
+  }
+}
+\end{CodeBlock}
+
+\prompttitle{Prompt 3: Tạo khung firmware ESP32}
+
+\begin{quote}
+Hãy viết khung firmware ESP32 sử dụng thư viện Firebase\_ESP\_Client. Phần cứng gồm LDR nối GPIO34, PIR nối GPIO27, LED1 nối GPIO2, LED2 nối GPIO4, LED3 nối GPIO5 và LED4 nối GPIO18. Firmware cần kết nối WiFi, kết nối Firebase, đọc cảm biến, lấy mode từ Firebase, điều khiển LED và gửi dữ liệu lên Firebase.
+\end{quote}
+
+\resulttitle
+
+AI tạo khung chương trình gồm:
+
+\begin{itemize}
+  \item Khai báo thư viện \texttt{WiFi.h} và \texttt{Firebase\_ESP\_Client.h}.
+  \item Khai báo chân GPIO cho LDR, PIR và 4 LED.
+  \item Tạo các biến \texttt{FirebaseData}, \texttt{FirebaseAuth}, \texttt{FirebaseConfig}.
+  \item Viết hàm đọc LDR, đọc PIR.
+  \item Viết hàm bật/tắt 4 LED.
+  \item Viết hàm đọc mode từ Firebase.
+  \item Viết hàm gửi dữ liệu cảm biến lên Firebase.
+  \item Xây dựng \texttt{setup()} để kết nối WiFi và Firebase.
+  \item Xây dựng \texttt{loop()} để chạy chương trình liên tục.
+\end{itemize}
+
+\edittitle
+
+Sinh viên giữ lại cách chia hàm vì dễ hiểu và dễ sửa. Tuy nhiên, sinh viên chỉnh lại các phần sau để đúng với hệ thống hiện tại:
+
+\begin{itemize}
+  \item Dùng đúng các chân \texttt{GPIO34}, \texttt{GPIO27}, \texttt{GPIO2}, \texttt{GPIO4}, \texttt{GPIO5}, \texttt{GPIO18}.
+  \item Tách thông tin WiFi và Firebase sang file \texttt{config.h}.
+  \item Thêm file \texttt{config.example.h} để hướng dẫn cấu hình nhưng không lộ thông tin cá nhân.
+  \item Thống nhất đường dẫn Firebase bắt đầu bằng \texttt{SmartLighting}.
+\end{itemize}
+
+\prompttitle{Prompt 4: Viết hàm đọc cảm biến}
+
+\begin{quote}
+Hãy viết các hàm đọc cảm biến cho ESP32. LDR nối vào chân analog GPIO34, PIR nối vào chân digital GPIO27. Hàm đọc LDR trả về giá trị analog, hàm đọc PIR trả về true nếu phát hiện chuyển động.
+\end{quote}
+
+\resulttitle
+
+AI tạo hai hàm đơn giản:
+
+\begin{CodeBlock}
+int readLightValue() {
+  return analogRead(LDR_PIN);
+}
+
+bool readMotion() {
+  return digitalRead(PIR_PIN) == HIGH;
+}
+\end{CodeBlock}
+
+\edittitle
+
+Sinh viên giữ lại hai hàm này vì phù hợp với cách đấu nối phần cứng. Sau khi thử nghiệm, sinh viên xác nhận LDR trả về giá trị analog và PIR trả về trạng thái HIGH/LOW. Các giá trị này được dùng trực tiếp trong vòng lặp chính để xử lý chế độ hoạt động.
+
+\prompttitle{Prompt 5: Viết hàm điều khiển 4 LED}
+
+\begin{quote}
+Hãy viết hàm setLights cho ESP32 để điều khiển 4 LED. Hàm nhận 4 giá trị boolean tương ứng với LED1, LED2, LED3, LED4. Sau khi điều khiển GPIO, hãy cập nhật trạng thái từng LED lên Firebase theo đường dẫn \path{SmartLighting/lights/lightX/status}.
+\end{quote}
+
+\resulttitle
+
+AI tạo hàm điều khiển 4 LED bằng \texttt{digitalWrite()} và cập nhật trạng thái lên Firebase bằng \texttt{Firebase.RTDB.setBool()}.
+
+\edittitle
+
+Sinh viên chỉnh lại đường dẫn Firebase cho đúng với cấu trúc database của dự án. Hàm trong firmware hiện tại:
+
+\begin{CodeBlock}
+void setLights(bool l1, bool l2, bool l3, bool l4) {
+  digitalWrite(LED1_PIN, l1);
+  digitalWrite(LED2_PIN, l2);
+  digitalWrite(LED3_PIN, l3);
+  digitalWrite(LED4_PIN, l4);
+
+  Firebase.RTDB.setBool(&fbdo, "SmartLighting/lights/light1/status", l1);
+  Firebase.RTDB.setBool(&fbdo, "SmartLighting/lights/light2/status", l2);
+  Firebase.RTDB.setBool(&fbdo, "SmartLighting/lights/light3/status", l3);
+  Firebase.RTDB.setBool(&fbdo, "SmartLighting/lights/light4/status", l4);
+}
+\end{CodeBlock}
+
+Việc cập nhật Firebase trong hàm này giúp Dashboard hiển thị đúng trạng thái LED sau khi ESP32 điều khiển.
+
+\prompttitle{Prompt 6: Viết logic Presence Mode}
+
+\begin{quote}
+Hãy viết logic Presence Mode cho hệ thống. Nếu PIR phát hiện chuyển động và giá trị LDR lớn hơn LEVEL\_1 thì bật 1 LED. Nếu không có chuyển động hoặc môi trường đủ sáng thì tắt toàn bộ LED.
+\end{quote}
+
+\resulttitle
+
+AI tạo logic điều kiện đơn giản: kiểm tra đồng thời \texttt{motionDetected} và \texttt{lightValue}. Nếu cả hai điều kiện thỏa mãn thì bật LED1, ngược lại tắt tất cả LED.
+
+\edittitle
+
+Sinh viên giữ lại logic này vì đúng với mục tiêu của chế độ \texttt{PRESENCE}. Code hiện tại:
+
+\begin{CodeBlock}
+void presenceMode() {
+  if (motionDetected && lightValue > LEVEL_1) {
+    setLights(true, false, false, false);
+  } else {
+    setLights(false, false, false, false);
+  }
+}
+\end{CodeBlock}
+
+\prompttitle{Prompt 7: Viết logic Working Mode}
+
+\begin{quote}
+Hãy viết logic Working Mode. Khi có chuyển động thì lưu lại thời điểm phát hiện chuyển động cuối cùng. Nếu quá 60 giây không còn chuyển động thì tắt hết LED. Nếu vẫn còn trong thời gian làm việc, hãy bật số lượng LED theo mức ánh sáng: trên LEVEL\_4 bật 4 LED, trên LEVEL\_3 bật 3 LED, trên LEVEL\_2 bật 2 LED, trên LEVEL\_1 bật 1 LED, còn lại tắt hết.
+\end{quote}
+
+\resulttitle
+
+AI gợi ý dùng \texttt{millis()} để lưu thời điểm phát hiện chuyển động gần nhất. AI cũng đề xuất thêm biến \texttt{hasMotionHistory} để kiểm tra hệ thống đã từng phát hiện chuyển động hay chưa.
+
+\edittitle
+
+Sinh viên chỉnh lại ngưỡng ánh sáng và thời gian chờ theo code hiện tại:
+
+\begin{CodeBlock}
+#define LEVEL_1 1000
+#define LEVEL_2 1800
+#define LEVEL_3 2500
+#define LEVEL_4 3200
+
+#define WORKING_TIMEOUT 60000
+\end{CodeBlock}
+
+Logic \texttt{workingMode()} sau khi chỉnh:
+
+\begin{CodeBlock}
+void workingMode() {
+  if (motionDetected) {
+    lastMotionTime = millis();
+    hasMotionHistory = true;
+  }
+
+  if (!hasMotionHistory || millis() - lastMotionTime > WORKING_TIMEOUT) {
+    setLights(false, false, false, false);
+    return;
+  }
+
+  if (lightValue > LEVEL_4) {
+    setLights(true, true, true, true);
+  } else if (lightValue > LEVEL_3) {
+    setLights(true, true, true, false);
+  } else if (lightValue > LEVEL_2) {
+    setLights(true, true, false, false);
+  } else if (lightValue > LEVEL_1) {
+    setLights(true, false, false, false);
+  } else {
+    setLights(false, false, false, false);
+  }
+}
+\end{CodeBlock}
+
+\prompttitle{Prompt 8: Viết logic Manual Mode}
+
+\begin{quote}
+Hãy viết logic Manual Mode cho ESP32. Ở chế độ này, ESP32 đọc trạng thái light1, light2, light3, light4 từ Firebase theo đường dẫn \path{SmartLighting/lights/lightX/status} rồi điều khiển 4 chân GPIO tương ứng.
+\end{quote}
+
+\resulttitle
+
+AI tạo hàm đọc lần lượt 4 trạng thái boolean từ Firebase, sau đó dùng \texttt{digitalWrite()} để điều khiển từng LED.
+
+\edittitle
+
+Sinh viên chỉnh lại đường dẫn Firebase và giữ cách đọc từng đèn để code dễ hiểu. Hàm hiện tại:
+
+\begin{CodeBlock}
+void manualMode() {
+  bool l1 = false;
+  bool l2 = false;
+  bool l3 = false;
+  bool l4 = false;
+
+  if (Firebase.RTDB.getBool(&fbdo, "SmartLighting/lights/light1/status")) {
+    l1 = fbdo.boolData();
+  }
+
+  if (Firebase.RTDB.getBool(&fbdo, "SmartLighting/lights/light2/status")) {
+    l2 = fbdo.boolData();
+  }
+
+  if (Firebase.RTDB.getBool(&fbdo, "SmartLighting/lights/light3/status")) {
+    l3 = fbdo.boolData();
+  }
+
+  if (Firebase.RTDB.getBool(&fbdo, "SmartLighting/lights/light4/status")) {
+    l4 = fbdo.boolData();
+  }
+
+  digitalWrite(LED1_PIN, l1);
+  digitalWrite(LED2_PIN, l2);
+  digitalWrite(LED3_PIN, l3);
+  digitalWrite(LED4_PIN, l4);
+}
+\end{CodeBlock}
+
+\prompttitle{Prompt 9: Tính số đèn bật và công suất}
+
+\begin{quote}
+Hãy viết hàm đếm số LED đang bật trên ESP32. Mỗi LED được tính là 10W. Sau đó gửi activeLights và totalPower lên Firebase để Dashboard hiển thị.
+\end{quote}
+
+\resulttitle
+
+AI đề xuất đọc trạng thái 4 chân LED, đếm số chân đang bật và tính công suất theo công thức:
+
+\begin{CodeBlock}
+totalPower = activeLights * 10
+\end{CodeBlock}
+
+\edittitle
+
+Sinh viên thêm hàm \texttt{countActiveLights()}:
+
+\begin{CodeBlock}
+int countActiveLights() {
+  int count = 0;
+
+  if (digitalRead(LED1_PIN)) count++;
+  if (digitalRead(LED2_PIN)) count++;
+  if (digitalRead(LED3_PIN)) count++;
+  if (digitalRead(LED4_PIN)) count++;
+
+  return count;
+}
+\end{CodeBlock}
+
+Sau đó cập nhật dữ liệu trong hàm gửi cảm biến:
+
+\begin{CodeBlock}
+void sendSensorsToFirebase() {
+  int activeLights = countActiveLights();
+
+  Firebase.RTDB.setInt(&fbdo, "SmartLighting/sensors/lightSensor1/value", lightValue);
+  Firebase.RTDB.setBool(&fbdo, "SmartLighting/sensors/motionSensor1/motionDetected", motionDetected);
+  Firebase.RTDB.setInt(&fbdo, "SmartLighting/system/activeLights", activeLights);
+  Firebase.RTDB.setInt(&fbdo, "SmartLighting/system/totalPower", activeLights * 10);
+}
+\end{CodeBlock}
+
+\prompttitle{Prompt 10: Hoàn thiện setup và loop}
+
+\begin{quote}
+Hãy hoàn thiện hàm setup và loop cho firmware ESP32. setup cần khởi tạo Serial, cấu hình pinMode, tắt toàn bộ LED ban đầu, kết nối WiFi, cấu hình Firebase và đăng nhập Firebase. loop cần đọc LDR/PIR, đọc mode từ Firebase, chạy đúng chế độ PRESENCE/WORKING/MANUAL, gửi dữ liệu lên Firebase và in log Serial để kiểm tra.
+\end{quote}
+
+\resulttitle
+
+AI tạo khung \texttt{setup()} và \texttt{loop()} hoàn chỉnh, gồm khởi tạo chân, kết nối WiFi, cấu hình Firebase, đọc dữ liệu cảm biến, xử lý chế độ và in log ra Serial Monitor.
+
+\edittitle
+
+Sinh viên chỉnh lại \texttt{setup()} để dùng thông tin từ \texttt{config.h}, kiểm tra kết quả đăng nhập Firebase bằng \texttt{Firebase.signUp()}, bật tự động kết nối lại WiFi và giữ thời gian chờ ban đầu để hệ thống ổn định trước khi vào vòng lặp chính:
+
+\begin{CodeBlock}
+config.api_key = API_KEY;
+config.database_url = DATABASE_URL;
+
+if (Firebase.signUp(&config, &auth, "", "")) {
+  Serial.println("Firebase SignUp OK");
+} else {
+  Serial.print("Firebase SignUp Failed: ");
+  Serial.println(config.signer.signupError.message.c_str());
+}
+
+Firebase.begin(&config, &auth);
+Firebase.reconnectWiFi(true);
+
+delay(30000);
+\end{CodeBlock}
+
+Vòng lặp chính được chỉnh thành thứ tự hiện tại:
+
+\begin{CodeBlock}
+void loop() {
+  lightValue = readLightValue();
+  motionDetected = readMotion();
+  currentMode = getModeFromFirebase();
+
+  if (currentMode == "PRESENCE") {
+    presenceMode();
+  } else if (currentMode == "WORKING") {
+    workingMode();
+  } else if (currentMode == "MANUAL") {
+    manualMode();
+  }
+
+  sendSensorsToFirebase();
+
+  Serial.print("Mode: ");
+  Serial.print(currentMode);
+  Serial.print(" | Light: ");
+  Serial.print(lightValue);
+  Serial.print(" | Motion: ");
+  Serial.print(motionDetected);
+  Serial.print(" | Active Lights: ");
+  Serial.println(countActiveLights());
+
+  delay(1000);
+}
+\end{CodeBlock}
+
+\section*{Kết luận}
+
+Thông qua các prompt trên, sinh viên sử dụng AI để đi từ ý tưởng ban đầu đến firmware hiện tại. AI hỗ trợ tạo khung code, gợi ý các hàm cần có và đề xuất logic cho từng chế độ. Sau đó, sinh viên chỉnh sửa lại theo phần cứng thật, đường dẫn Firebase thật và kết quả thử nghiệm.
+
+Các phần quan trọng sinh viên đã tự điều chỉnh gồm chân GPIO, cấu trúc node \texttt{SmartLighting}, ngưỡng ánh sáng \texttt{LEVEL\_1} đến \texttt{LEVEL\_4}, thời gian \texttt{WORKING\_TIMEOUT}, cách cập nhật trạng thái đèn lên Firebase, cách tính công suất và thứ tự xử lý trong vòng lặp chính. Vì vậy, AI được sử dụng như công cụ hỗ trợ tạo khung và sửa lỗi, còn firmware cuối cùng được sinh viên kiểm tra và hoàn thiện để phù hợp với hệ thống Smart Light IoT đã thiết kế.
+
+\end{document}

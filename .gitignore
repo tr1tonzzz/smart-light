@@ -12,6 +12,9 @@ dist
 dist-ssr
 *.local
 
+# Local Arduino secrets
+arduino/**/config.h
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

@@ -1,4 +1,3 @@
-import React from 'react';
 import { Lightbulb, Lock } from 'lucide-react';
 
 export default function LightCard({ 

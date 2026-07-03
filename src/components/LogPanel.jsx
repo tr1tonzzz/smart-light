@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { Terminal, Trash2 } from 'lucide-react';
 
 export default function LogPanel({ logs = [], onClearLogs }) {

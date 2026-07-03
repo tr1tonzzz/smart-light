@@ -43,27 +43,34 @@ if (isFirebaseConfigured) {
 const MOCK_STORAGE_KEY = "smart_light_mock_db";
 const getInitialMockData = () => ({
   SmartLighting: {
-    sensors: {
-      lightSensor1: {
-        value: 3200,
-        updatedAt: Math.floor(Date.now() / 1000)
-      },
-      motionSensor1: {
-        motionDetected: true,
-        updatedAt: Math.floor(Date.now() / 1000)
+    selectedRoomId: "room_1",
+    rooms: {
+      room_1: {
+        name: "Phòng 1",
+        deviceId: "esp32_001",
+        sensors: {
+          lightSensor1: {
+            value: 3200,
+            updatedAt: Math.floor(Date.now() / 1000)
+          },
+          motionSensor1: {
+            motionDetected: true,
+            updatedAt: Math.floor(Date.now() / 1000)
+          }
+        },
+        lights: {
+          light1: { status: true },
+          light2: { status: true },
+          light3: { status: false },
+          light4: { status: false }
+        },
+        system: {
+          mode: "WORKING",
+          activeLights: 2,
+          totalPower: 20,
+          workingModeTimeout: 60
+        }
       }
-    },
-    lights: {
-      light1: { status: true },
-      light2: { status: true },
-      light3: { status: false },
-      light4: { status: false }
-    },
-    system: {
-      mode: "WORKING",
-      activeLights: 2,
-      totalPower: 20,
-      workingModeTimeout: 60
     }
   }
 });
@@ -72,7 +79,7 @@ const loadMockState = () => {
   try {
     const data = localStorage.getItem(MOCK_STORAGE_KEY);
     return data ? JSON.parse(data) : getInitialMockData();
-  } catch (e) {
+  } catch {
     return getInitialMockData();
   }
 };
@@ -80,7 +87,7 @@ const loadMockState = () => {
 const saveMockState = (state) => {
   try {
     localStorage.setItem(MOCK_STORAGE_KEY, JSON.stringify(state));
-  } catch (e) {
+  } catch {
     // Ignore storage errors
   }
 };

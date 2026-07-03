@@ -1,4 +1,3 @@
-import React from 'react';
 import { Sliders, HelpCircle, AlertCircle, Eye, EyeOff } from 'lucide-react';
 
 export default function HardwareSimulator({ 

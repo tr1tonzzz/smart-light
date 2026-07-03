@@ -18,6 +18,7 @@
 #define LEVEL_4 3200
 
 #define WORKING_TIMEOUT 60000
+#define ROOM_PATH "SmartLighting/rooms/room_1"
 
 FirebaseData fbdo;
 FirebaseAuth auth;
@@ -48,10 +49,10 @@ void setLights(bool l1, bool l2, bool l3, bool l4) {
   digitalWrite(LED3_PIN, l3);
   digitalWrite(LED4_PIN, l4);
 
-  Firebase.RTDB.setBool(&fbdo, "SmartLighting/lights/light1/status", l1);
-  Firebase.RTDB.setBool(&fbdo, "SmartLighting/lights/light2/status", l2);
-  Firebase.RTDB.setBool(&fbdo, "SmartLighting/lights/light3/status", l3);
-  Firebase.RTDB.setBool(&fbdo, "SmartLighting/lights/light4/status", l4);
+  Firebase.RTDB.setBool(&fbdo, ROOM_PATH "/lights/light1/status", l1);
+  Firebase.RTDB.setBool(&fbdo, ROOM_PATH "/lights/light2/status", l2);
+  Firebase.RTDB.setBool(&fbdo, ROOM_PATH "/lights/light3/status", l3);
+  Firebase.RTDB.setBool(&fbdo, ROOM_PATH "/lights/light4/status", l4);
 }
 
 // ================= COUNT ACTIVE LIGHT =================
@@ -68,7 +69,7 @@ int countActiveLights() {
 
 // ================= FIREBASE =================
 String getModeFromFirebase() {
-  if (Firebase.RTDB.getString(&fbdo, "SmartLighting/system/mode")) {
+  if (Firebase.RTDB.getString(&fbdo, ROOM_PATH "/system/mode")) {
     return fbdo.stringData();
   }
 
@@ -79,10 +80,10 @@ String getModeFromFirebase() {
 void sendSensorsToFirebase() {
   int activeLights = countActiveLights();
 
-  Firebase.RTDB.setInt(&fbdo, "SmartLighting/sensors/lightSensor1/value", lightValue);
-  Firebase.RTDB.setBool(&fbdo, "SmartLighting/sensors/motionSensor1/motionDetected", motionDetected);
-  Firebase.RTDB.setInt(&fbdo, "SmartLighting/system/activeLights", activeLights);
-  Firebase.RTDB.setInt(&fbdo, "SmartLighting/system/totalPower", activeLights * 10);
+  Firebase.RTDB.setInt(&fbdo, ROOM_PATH "/sensors/lightSensor1/value", lightValue);
+  Firebase.RTDB.setBool(&fbdo, ROOM_PATH "/sensors/motionSensor1/motionDetected", motionDetected);
+  Firebase.RTDB.setInt(&fbdo, ROOM_PATH "/system/activeLights", activeLights);
+  Firebase.RTDB.setInt(&fbdo, ROOM_PATH "/system/totalPower", activeLights * 10);
 }
 
 // ================= PRESENCE MODE =================
@@ -126,19 +127,19 @@ void manualMode() {
   bool l3 = false;
   bool l4 = false;
 
-  if (Firebase.RTDB.getBool(&fbdo, "SmartLighting/lights/light1/status")) {
+  if (Firebase.RTDB.getBool(&fbdo, ROOM_PATH "/lights/light1/status")) {
     l1 = fbdo.boolData();
   }
 
-  if (Firebase.RTDB.getBool(&fbdo, "SmartLighting/lights/light2/status")) {
+  if (Firebase.RTDB.getBool(&fbdo, ROOM_PATH "/lights/light2/status")) {
     l2 = fbdo.boolData();
   }
 
-  if (Firebase.RTDB.getBool(&fbdo, "SmartLighting/lights/light3/status")) {
+  if (Firebase.RTDB.getBool(&fbdo, ROOM_PATH "/lights/light3/status")) {
     l3 = fbdo.boolData();
   }
 
-  if (Firebase.RTDB.getBool(&fbdo, "SmartLighting/lights/light4/status")) {
+  if (Firebase.RTDB.getBool(&fbdo, ROOM_PATH "/lights/light4/status")) {
     l4 = fbdo.boolData();
   }
 

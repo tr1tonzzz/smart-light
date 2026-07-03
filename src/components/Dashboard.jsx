@@ -1,4 +1,3 @@
-import React from 'react';
 import ModeSwitch from './ModeSwitch';
 import PowerCard from './PowerCard';
 import SensorCard from './SensorCard';

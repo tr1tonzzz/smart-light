@@ -1,4 +1,3 @@
-import React from 'react';
 import { Sun, Radar } from 'lucide-react';
 
 export default function SensorCard({ sensors }) {

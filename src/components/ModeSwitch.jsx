@@ -1,4 +1,3 @@
-import React from 'react';
 import { UserCheck, Briefcase, Sliders } from 'lucide-react';
 
 export default function ModeSwitch({ mode = 'MANUAL', onToggleMode }) {
